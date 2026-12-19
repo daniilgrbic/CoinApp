@@ -16,14 +16,14 @@ const view = createGridView({
   columns: [
     { label: 'Country', key: 'country', column: 'country', input: 'select', options: countryNames },
     { label: 'Title', key: 'title', column: 'title', input: 'text' },
-    { label: 'Description', key: 'description', column: 'description', input: 'text' },
     { label: 'Nominal value', key: 'nominalValue', column: 'nominal_value', input: 'text' },
     { label: 'Year', key: 'yearText', column: 'year', input: 'text' },
     { label: 'UNC', key: 'unc', column: 'unc_count', input: 'count', numeric: true },
     { label: 'Old', key: 'old', column: 'old_count', input: 'count', numeric: true },
     { label: 'Notes', key: 'notes', column: 'notes', input: 'text' },
   ],
-  searchFields: ['country', 'title', 'description', 'nominalValue', 'yearText', 'notes'],
+  // Description is not shown or searched here yet. It will appear in the coin card view.
+  searchFields: ['country', 'title', 'nominalValue', 'yearText', 'notes'],
   searchPlaceholder: 'Search title, year, notes…',
   selects: [
     {
