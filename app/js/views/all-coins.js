@@ -32,6 +32,17 @@ const view = createGridView({
       options: (model) => [{ value: '', label: 'All countries' }, ...countryNames(model).map((n) => ({ value: n, label: n }))],
       match: (coin, value) => coin.country === value,
     },
+    {
+      key: 'owned',
+      label: 'Filter by ownership',
+      options: () => [
+        { value: '', label: 'All coins' },
+        { value: 'owned', label: 'Owned' },
+        { value: 'missing', label: 'Not owned' },
+      ],
+      // Owned means at least one UNC or Old coin. Coins with no count are the ones still missing.
+      match: (coin, value) => (coin.unc + coin.old > 0) === (value === 'owned'),
+    },
   ],
   emptyText: 'No coins in the database yet.',
   save: saveCoinChanges,
