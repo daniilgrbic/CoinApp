@@ -15,6 +15,7 @@ import { setStatus } from '../status.js';
  * @property {'text' | 'count' | 'select' | 'readonly'} input Editor type. 'count' means a whole number >= 0.
  * @property {boolean} [numeric]
  * @property {(model: Object) => string[]} [options] Choices for 'select' columns.
+ * @property {boolean} [required] For 'select' columns: no blank choice, and a blank value is an error.
  * @property {(value: string | number | null) => string | null} [validate]
  *   Returns an error message for an invalid value, or null. Receives the normalized value (null when blank).
  */
@@ -142,6 +143,7 @@ export function createGridView(config) {
 
   /** Returns the error message for a value, or null if it is valid. */
   function problemWith(col, value) {
+    if (col.required && value === null) return 'is required';
     if (col.validate) return col.validate(value);
     if (col.input === 'count' && !(Number.isInteger(value) && value >= 0)) {
       return 'must be a whole number of 0 or more';
@@ -175,7 +177,7 @@ export function createGridView(config) {
     let input;
     if (col.input === 'select') {
       input = document.createElement('select');
-      input.add(new Option('', ''));
+      if (!col.required) input.add(new Option('', ''));
       for (const option of col.options(model)) input.add(new Option(option, option));
       input.value = currentValue(row, col) ?? '';
       input.addEventListener('change', () => setDraft(row, col, input.value));

@@ -20,6 +20,7 @@ export function buildModel({ coins, countries }) {
   const coinRows = coins.map((row) => ({
     id: row.id,
     country: row.country ?? '',
+    kind: row.kind ?? 'regular',
     title: row.title ?? '',
     description: row.description ?? '',
     nominalValue: row.nominal_value ?? '',

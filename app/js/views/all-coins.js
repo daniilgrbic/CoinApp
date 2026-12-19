@@ -18,6 +18,14 @@ const view = createGridView({
     { label: 'Title', key: 'title', column: 'title', input: 'text' },
     { label: 'Nominal value', key: 'nominalValue', column: 'nominal_value', input: 'text' },
     { label: 'Year', key: 'yearText', column: 'year', input: 'text' },
+    {
+      label: 'Type',
+      key: 'kind',
+      column: 'kind',
+      input: 'select',
+      options: () => ['regular', 'commemorative', 'collector', 'bullion'],
+      required: true,
+    },
     { label: 'UNC', key: 'unc', column: 'unc_count', input: 'count', numeric: true },
     { label: 'Old', key: 'old', column: 'old_count', input: 'count', numeric: true },
     { label: 'Notes', key: 'notes', column: 'notes', input: 'text' },
@@ -31,6 +39,18 @@ const view = createGridView({
       label: 'Filter by country',
       options: (model) => [{ value: '', label: 'All countries' }, ...countryNames(model).map((n) => ({ value: n, label: n }))],
       match: (coin, value) => coin.country === value,
+    },
+    {
+      key: 'type',
+      label: 'Filter by type',
+      options: () => [
+        { value: '', label: 'All types' },
+        { value: 'regular', label: 'Regular' },
+        { value: 'commemorative', label: 'Commemorative' },
+        { value: 'collector', label: 'Collector' },
+        { value: 'bullion', label: 'Bullion' },
+      ],
+      match: (coin, value) => coin.kind === value,
     },
     {
       key: 'owned',

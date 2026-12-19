@@ -6,6 +6,7 @@ const COINS_QUERY = `
   SELECT
     c.id            AS id,
     co.name         AS country,
+    c.kind          AS kind,
     c.title         AS title,
     c.description   AS description,
     c.nominal_value AS nominal_value,
@@ -25,6 +26,7 @@ const COUNTRIES_QUERY = `
 // Columns each table's updates may set, mapped to their SQL. Anything else is rejected.
 const COIN_UPDATABLE = {
   country: 'country_id = (SELECT id FROM country WHERE name = ?)',
+  kind: 'kind = ?',
   title: 'title = ?',
   description: 'description = ?',
   nominal_value: 'nominal_value = ?',
@@ -62,6 +64,7 @@ export async function loadCatalog(connection) {
   const coins = coinResult.rows.map((row) => ({
     id: row.id,
     country: row.country,
+    kind: row.kind,
     title: row.title,
     description: row.description,
     nominal_value: row.nominal_value,
