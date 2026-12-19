@@ -1,16 +1,12 @@
-// Maps the URL hash (#/coins) to a view and renders it into the main container.
+// Maps the URL hash (#/coins?q=...) to a view and renders it into the main container.
 import * as allCoins from './views/all-coins.js';
+import { readRoute, routeHash } from './url.js';
 
 const routes = {
   coins: allCoins,
 };
 
 const DEFAULT_ROUTE = 'coins';
-
-function currentRouteName() {
-  const name = location.hash.replace(/^#\/?/, '').split('/')[0];
-  return Object.hasOwn(routes, name) ? name : DEFAULT_ROUTE;
-}
 
 function highlightNav(name) {
   for (const link of document.querySelectorAll('#nav a')) {
@@ -23,14 +19,16 @@ function highlightNav(name) {
 }
 
 export function renderCurrentView(container, model) {
-  const name = currentRouteName();
+  const { name: requested, params } = readRoute();
+  const name = Object.hasOwn(routes, requested) ? requested : DEFAULT_ROUTE;
 
-  // Write the resolved route back into the URL, so a missing or unknown hash shows as #/coins.
-  // replaceState does not fire hashchange, so this does not cause a second render.
-  if (location.hash !== `#/${name}`) {
-    history.replaceState(null, '', `#/${name}`);
+  // Write the resolved route back into the URL, so a missing or unknown view shows as #/coins.
+  // The query string is kept. replaceState does not fire hashchange, so this does not re-render.
+  const canonical = routeHash(name, params);
+  if (location.hash !== canonical) {
+    history.replaceState(null, '', canonical);
   }
 
   highlightNav(name);
-  routes[name].render(container, model);
+  routes[name].render(container, model, params);
 }

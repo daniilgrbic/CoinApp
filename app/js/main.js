@@ -3,9 +3,9 @@ import { loadConnection, saveConnection, forgetToken } from './storage.js';
 import { loadStore, getModel, clearStore } from './store.js';
 import { renderCurrentView } from './router.js';
 import { notify } from './notify.js';
+import { setStatus } from './status.js';
 
 const els = {
-  status: document.getElementById('status'),
   view: document.getElementById('view'),
   connectBtn: document.getElementById('connect-btn'),
   disconnectBtn: document.getElementById('disconnect-btn'),
@@ -15,11 +15,6 @@ const els = {
   token: document.getElementById('token'),
   cancelBtn: document.getElementById('cancel-btn'),
 };
-
-function setStatus(message, isError = false) {
-  els.status.textContent = message;
-  els.status.className = isError ? 'error' : '';
-}
 
 function setConnectedUI(connected) {
   els.connectBtn.hidden = connected;
@@ -57,7 +52,7 @@ async function refresh({ promptIfMissing }) {
     await loadStore(connection);
     const model = getModel();
     notify(`Loaded ${model.coins.length} coins from remote database.`);
-    setStatus(`${model.coins.length} coin(s).`);
+    // The view sets the status line itself, since it knows how many rows are shown.
     renderCurrentView(els.view, model);
   } catch (err) {
     notify(`Remote load failed: ${err.message}`, 'error');

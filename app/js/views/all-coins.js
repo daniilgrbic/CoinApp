@@ -1,9 +1,15 @@
-// All coins as a table, with an edit mode where any cell can be changed.
+// All coins as a table, with search, a country filter, and an edit mode where any cell can be changed.
 // Edits are kept as drafts until "Save changes", which writes them in one transaction.
+// Filters live in the URL (#/coins?q=...&country=...), so they survive reloads and can be bookmarked.
 import { renderTable } from '../components/table.js';
 import { getModel, saveCoinChanges } from '../store.js';
+import { filterCoins } from '../filter.js';
+import { readRoute, writeRoute } from '../url.js';
+import { setStatus } from '../status.js';
 
 export const title = 'All coins';
+
+const ROUTE_NAME = 'coins';
 
 /**
  * key: property on the model coin. column: database column written on save.
@@ -27,7 +33,29 @@ const state = {
   message: '',        // status or error text shown above the table
   messageIsError: false,
   saving: false,
+  filter: { query: '', country: '' }, // mirrors the URL; set from params on every render
+  // Elements that are updated in place, so typing in the search box keeps its focus.
+  refs: null,         // { toolbarHost, tableHost }
 };
+
+/** Reads filter state from URL params. Unknown countries are ignored. */
+function filterFromParams(params, model) {
+  const country = params.get('country') ?? '';
+  return {
+    query: params.get('q') ?? '',
+    country: model.countries.includes(country) ? country : '',
+  };
+}
+
+/** Stores the filter, writes it to the URL, and updates the table. */
+function setFilter(filter) {
+  state.filter = filter;
+  const params = new URLSearchParams();
+  if (filter.query) params.set('q', filter.query);
+  if (filter.country) params.set('country', filter.country);
+  writeRoute(ROUTE_NAME, params);
+  refreshTable();
+}
 
 function setMessage(text, isError = false) {
   state.message = text;
@@ -153,6 +181,39 @@ function buildToolbar() {
   return bar;
 }
 
+/** Search box, country filter, and a count of matches. Rebuilt on full render only. */
+function buildFilters(model) {
+  const bar = document.createElement('div');
+  bar.className = 'filters';
+
+  const search = document.createElement('input');
+  search.type = 'search';
+  search.placeholder = 'Search title, year, notes…';
+  search.setAttribute('aria-label', 'Search coins');
+  search.value = state.filter.query;
+  search.addEventListener('input', () => {
+    setFilter({ query: search.value, country: state.filter.country });
+  });
+
+  const country = document.createElement('select');
+  country.setAttribute('aria-label', 'Filter by country');
+  country.add(new Option('All countries', ''));
+  for (const name of model.countries) country.add(new Option(name, name));
+  country.value = state.filter.country;
+  country.addEventListener('change', () => {
+    setFilter({ query: state.filter.query, country: country.value });
+  });
+
+  const clear = button('Clear filters', () => {
+    search.value = '';
+    country.value = '';
+    setFilter({ query: '', country: '' });
+  });
+
+  bar.append(search, country, clear);
+  return bar;
+}
+
 function button(text, onClick) {
   const btn = document.createElement('button');
   btn.type = 'button';
@@ -208,11 +269,28 @@ async function save_() {
   }
 }
 
+/** Rebuilds only the toolbar, so the focused cell editor keeps its focus. */
 function updateToolbar() {
-  // Only the toolbar text changes while typing, so the focused input keeps its focus.
-  if (!state.mount) return;
-  const old = state.mount.querySelector('.toolbar');
-  if (old) old.replaceWith(buildToolbar());
+  if (!state.refs) return;
+  state.refs.toolbarHost.replaceChildren(buildToolbar());
+}
+
+/** Rebuilds only the table and the match count, so the search box keeps its focus. */
+function refreshTable() {
+  const model = getModel();
+  if (!state.refs || !model) return;
+
+  const visible = filterCoins(model.coins, state.filter);
+  setStatus(`Viewing ${visible.length} of ${model.coins.length} coins.`);
+
+  const { tableHost } = state.refs;
+  if (model.coins.length === 0) {
+    tableHost.textContent = 'No coins in the database yet.';
+  } else if (visible.length === 0) {
+    tableHost.textContent = 'No coins match the current filters.';
+  } else {
+    renderTable(tableHost, buildColumns(model), visible);
+  }
 }
 
 function rerender() {
@@ -220,21 +298,31 @@ function rerender() {
   if (state.mount && model) render(state.mount, model);
 }
 
-export function render(container, model) {
+/**
+ * @param {HTMLElement} container
+ * @param {Object} model
+ * @param {URLSearchParams} [params] Route query params; defaults to the current URL.
+ */
+export function render(container, model, params = readRoute().params) {
   state.mount = container;
+  state.filter = filterFromParams(params, model);
 
   const root = document.createElement('div');
-  const status = document.createElement('p');
-  status.className = state.messageIsError ? 'error' : 'hint';
-  status.textContent = state.message;
+
+  const filters = buildFilters(model);
+  const toolbarHost = document.createElement('div');
+  toolbarHost.append(buildToolbar());
+
+  // Edit-mode messages (saving, validation, failures) appear here, under the toolbar.
+  const message = document.createElement('p');
+  message.className = state.messageIsError ? 'error' : 'hint';
+  message.textContent = state.message;
+
   const tableHost = document.createElement('div');
 
-  root.append(buildToolbar(), status, tableHost);
+  root.append(filters, toolbarHost, message, tableHost);
   container.replaceChildren(root);
 
-  if (model.coins.length === 0) {
-    tableHost.textContent = 'No coins in the database yet.';
-    return;
-  }
-  renderTable(tableHost, buildColumns(model), model.coins);
+  state.refs = { toolbarHost, tableHost };
+  refreshTable();
 }

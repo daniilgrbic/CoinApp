@@ -127,6 +127,22 @@ dialog menu {
 
 .changed-count { color: var(--muted); font-size: 0.9rem; }
 
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.filters input[type="search"] {
+  min-width: 16rem;
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+}
+
+.filters select { padding: 0.35rem; font: inherit; }
+
 /* Floating notifications, bottom right. */
 #toasts {
   position: fixed;
