@@ -195,3 +195,28 @@ td input, td select {
 }
 
 td input[type="number"] { min-width: 4rem; }
+
+/* Regular euro matrix: all columns share the same width. */
+table.equal-columns { table-layout: fixed; }
+/* Cells clip anything wider than the column. Each year stays on its own line, and the overflow is hidden. */
+table.equal-columns td { overflow: hidden; }
+table.equal-columns td > div { white-space: nowrap; overflow: hidden; }
+
+/* Regular euro matrix: owned and missing cells. */
+td.owned { background: #eef7ee; }
+td.missing { background: #fafafa; color: #bbb; text-align: center; }
+
+/* A country with every denomination owned: highlight the whole row, country name included. */
+tr.complete > td { background: #c4efcc; }
+
+/* Country rows open All coins when clicked. */
+tr.clickable { cursor: pointer; }
+/* An inset shadow tints every cell, including ones without a background (the country cell). */
+tr.clickable:hover > td { box-shadow: inset 0 0 0 999px rgba(43, 89, 195, 0.08); }
+tr.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* Secondary line under a value, e.g. a coin's design title. */
+.secondary {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
