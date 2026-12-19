@@ -1,6 +1,6 @@
 // Holds the loaded model in memory. Views render from this.
-// Writes go through saveCoinChanges, which reloads the model afterwards so memory matches the database.
-import { loadCatalog, updateCoins } from './db.js';
+// Writes go through the save functions below, which reload the model afterwards so memory matches the database.
+import { loadCatalog, updateCoins, updateCountries } from './db.js';
 import { buildModel } from './model.js';
 import { loadConnection } from './storage.js';
 
@@ -20,13 +20,21 @@ export function clearStore() {
 }
 
 /**
- * Writes changes to the database, then reloads the model.
- *
  * @param {Array<{id: number, fields: Object<string, string|number|null>}>} changes
  * @returns {Promise<Object>} The reloaded model.
  */
 export async function saveCoinChanges(changes) {
   const connection = loadConnection();
   await updateCoins(connection, changes);
+  return loadStore(connection);
+}
+
+/**
+ * @param {Array<{id: number, fields: Object<string, string|number|null>}>} changes
+ * @returns {Promise<Object>} The reloaded model.
+ */
+export async function saveCountryChanges(changes) {
+  const connection = loadConnection();
+  await updateCountries(connection, changes);
   return loadStore(connection);
 }

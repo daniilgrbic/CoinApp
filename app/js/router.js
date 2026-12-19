@@ -1,9 +1,11 @@
 // Maps the URL hash (#/coins?q=...) to a view and renders it into the main container.
 import * as allCoins from './views/all-coins.js';
+import * as countries from './views/countries.js';
 import { readRoute, routeHash } from './url.js';
 
 const routes = {
   coins: allCoins,
+  countries,
 };
 
 const DEFAULT_ROUTE = 'coins';

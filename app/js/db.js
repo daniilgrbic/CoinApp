@@ -17,10 +17,13 @@ const COINS_QUERY = `
   LEFT JOIN country co ON co.id = c.country_id
   ORDER BY co.name, c.id`;
 
-const COUNTRIES_QUERY = `SELECT name FROM country ORDER BY name`;
+const COUNTRIES_QUERY = `
+  SELECT id, name, iso_code, name_local, notes
+  FROM country
+  ORDER BY name`;
 
-// Columns a coin update may set, mapped to their SQL. Anything else is rejected.
-const UPDATABLE = {
+// Columns each table's updates may set, mapped to their SQL. Anything else is rejected.
+const COIN_UPDATABLE = {
   country: 'country_id = (SELECT id FROM country WHERE name = ?)',
   title: 'title = ?',
   description: 'description = ?',
@@ -31,16 +34,23 @@ const UPDATABLE = {
   notes: 'notes = ?',
 };
 
+const COUNTRY_UPDATABLE = {
+  name: 'name = ?',
+  iso_code: 'iso_code = ?',
+  name_local: 'name_local = ?',
+  notes: 'notes = ?',
+};
+
 function connect({ host, token }) {
   return createClient({ url: host, authToken: token });
 }
 
 /**
- * Loads all coins and country names.
+ * Loads all coins and all countries.
  * Returns plain objects so the rest of the app never touches libSQL row types.
  *
  * @param {{host: string, token: string}} connection
- * @returns {Promise<{coins: Array<Object>, countries: string[]}>}
+ * @returns {Promise<{coins: Array<Object>, countries: Array<Object>}>}
  */
 export async function loadCatalog(connection) {
   const client = connect(connection);
@@ -60,33 +70,63 @@ export async function loadCatalog(connection) {
     old_count: row.old_count,
     notes: row.notes,
   }));
-  const countries = countryResult.rows.map((row) => row.name);
+
+  const countries = countryResult.rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    iso_code: row.iso_code,
+    name_local: row.name_local,
+    notes: row.notes,
+  }));
 
   return { coins, countries };
 }
 
 /**
- * Updates several coins in one transaction. If any statement fails, none are applied.
+ * Builds one UPDATE per changed row. Rejects any column not in `allowed`.
  *
- * @param {{host: string, token: string}} connection
+ * @param {string} table
+ * @param {Record<string, string>} allowed Column name -> SQL assignment.
  * @param {Array<{id: number, fields: Object<string, string|number|null>}>} changes
- *   `fields` keys are database column names from UPDATABLE.
- * @returns {Promise<void>}
+ * @returns {Array<{sql: string, args: Array<string|number|null>}>}
  */
-export async function updateCoins(connection, changes) {
-  const statements = changes
+function buildUpdates(table, allowed, changes) {
+  return changes
     .filter(({ fields }) => Object.keys(fields).length > 0)
     .map(({ id, fields }) => {
       const keys = Object.keys(fields);
       for (const key of keys) {
-        if (!(key in UPDATABLE)) throw new Error(`Column not updatable: ${key}`);
+        if (!(key in allowed)) throw new Error(`Column not updatable: ${key}`);
       }
       return {
-        sql: `UPDATE coin SET ${keys.map((k) => UPDATABLE[k]).join(', ')} WHERE id = ?`,
+        sql: `UPDATE ${table} SET ${keys.map((k) => allowed[k]).join(', ')} WHERE id = ?`,
         args: [...keys.map((k) => fields[k]), id],
       };
     });
+}
 
+async function runUpdates(connection, statements) {
   if (statements.length === 0) return;
+  // One transaction: if any statement fails, none are applied.
   await connect(connection).batch(statements, 'write');
+}
+
+/**
+ * @param {{host: string, token: string}} connection
+ * @param {Array<{id: number, fields: Object<string, string|number|null>}>} changes
+ *   `fields` keys are coin column names.
+ * @returns {Promise<void>}
+ */
+export function updateCoins(connection, changes) {
+  return runUpdates(connection, buildUpdates('coin', COIN_UPDATABLE, changes));
+}
+
+/**
+ * @param {{host: string, token: string}} connection
+ * @param {Array<{id: number, fields: Object<string, string|number|null>}>} changes
+ *   `fields` keys are country column names.
+ * @returns {Promise<void>}
+ */
+export function updateCountries(connection, changes) {
+  return runUpdates(connection, buildUpdates('country', COUNTRY_UPDATABLE, changes));
 }
