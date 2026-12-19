@@ -1,9 +1,11 @@
+// App entry point: connection dialog, loading the store, and wiring the router.
 import { loadConnection, saveConnection, forgetToken } from './storage.js';
-import { fetchCoins } from './db.js';
+import { loadStore, getModel, clearStore } from './store.js';
+import { renderCurrentView } from './router.js';
 
 const els = {
   status: document.getElementById('status'),
-  rows: document.getElementById('coins'),
+  view: document.getElementById('view'),
   connectBtn: document.getElementById('connect-btn'),
   disconnectBtn: document.getElementById('disconnect-btn'),
   dialog: document.getElementById('connect-dialog'),
@@ -31,39 +33,18 @@ function openDialog() {
   (host ? els.token : els.host).focus();
 }
 
-// Text is set with textContent, so values from the database are never parsed as HTML.
-function renderRows(rows) {
-  els.rows.replaceChildren();
-
-  for (const row of rows) {
-    const tr = document.createElement('tr');
-    const cells = [
-      [row.country, ''],
-      [row.title, ''],
-      [row.description, ''],
-      [row.nominal_value, ''],
-      [row.year, ''],
-      [row.unc_count, 'num'],
-      [row.old_count, 'num'],
-      [row.notes, ''],
-    ];
-    for (const [value, className] of cells) {
-      const td = document.createElement('td');
-      td.textContent = value ?? '';
-      if (className) td.className = className;
-      tr.appendChild(td);
-    }
-    els.rows.appendChild(tr);
-  }
+function showDisconnected() {
+  clearStore();
+  els.view.replaceChildren();
+  setConnectedUI(false);
+  setStatus('Not connected.');
 }
 
 async function refresh({ promptIfMissing }) {
   const connection = loadConnection();
 
   if (!connection.token) {
-    els.rows.replaceChildren();
-    setConnectedUI(false);
-    setStatus('Not connected.');
+    showDisconnected();
     if (promptIfMissing) openDialog();
     return;
   }
@@ -71,11 +52,13 @@ async function refresh({ promptIfMissing }) {
   setConnectedUI(true);
   setStatus('Loading…');
   try {
-    const rows = await fetchCoins(connection);
-    renderRows(rows);
-    setStatus(`${rows.length} coin(s).`);
+    await loadStore(connection);
+    const model = getModel();
+    setStatus(`${model.coins.length} coin(s).`);
+    renderCurrentView(els.view, model);
   } catch (err) {
-    els.rows.replaceChildren();
+    clearStore();
+    els.view.replaceChildren();
     setStatus(`Could not load coins: ${err.message}`, true);
   }
 }
@@ -96,6 +79,12 @@ els.connectBtn.addEventListener('click', openDialog);
 els.disconnectBtn.addEventListener('click', () => {
   forgetToken();
   refresh({ promptIfMissing: false });
+});
+
+// Navigating between views re-renders from the already-loaded model; no new database request.
+window.addEventListener('hashchange', () => {
+  const model = getModel();
+  if (model) renderCurrentView(els.view, model);
 });
 
 refresh({ promptIfMissing: true });

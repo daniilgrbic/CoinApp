@@ -37,6 +37,25 @@ button.primary {
   color: #fff;
 }
 
+nav {
+  display: flex;
+  gap: 1rem;
+  margin: 1rem 0 0.5rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.5rem;
+}
+
+nav a {
+  color: var(--muted);
+  text-decoration: none;
+  padding: 0.2rem 0;
+}
+
+nav a[aria-current="page"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 #status {
   color: var(--muted);
   min-height: 1.2em;
@@ -96,3 +115,24 @@ dialog menu {
 }
 
 .hint { color: var(--muted); font-size: 0.85rem; }
+
+.error { color: var(--error); }
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.changed-count { color: var(--muted); font-size: 0.9rem; }
+
+/* Editors inside table cells fill the cell and match its font. */
+td input, td select {
+  width: 100%;
+  min-width: 6rem;
+  padding: 0.25rem;
+  font: inherit;
+}
+
+td input[type="number"] { min-width: 4rem; }
