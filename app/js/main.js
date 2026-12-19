@@ -2,6 +2,7 @@
 import { loadConnection, saveConnection, forgetToken } from './storage.js';
 import { loadStore, getModel, clearStore } from './store.js';
 import { renderCurrentView } from './router.js';
+import { notify } from './notify.js';
 
 const els = {
   status: document.getElementById('status'),
@@ -50,13 +51,16 @@ async function refresh({ promptIfMissing }) {
   }
 
   setConnectedUI(true);
+  notify(`Current host: ${connection.host}.`);
   setStatus('Loading…');
   try {
     await loadStore(connection);
     const model = getModel();
+    notify(`Loaded ${model.coins.length} coins from remote database.`);
     setStatus(`${model.coins.length} coin(s).`);
     renderCurrentView(els.view, model);
   } catch (err) {
+    notify(`Remote load failed: ${err.message}`, 'error');
     clearStore();
     els.view.replaceChildren();
     setStatus(`Could not load coins: ${err.message}`, true);
