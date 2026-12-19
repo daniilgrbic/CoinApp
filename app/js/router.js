@@ -2,12 +2,14 @@
 import * as allCoins from './views/all-coins.js';
 import * as countries from './views/countries.js';
 import * as euroSet from './views/euro-set.js';
+import * as map from './views/map.js';
 import { readRoute, routeHash } from './url.js';
 
 const routes = {
   coins: allCoins,
   countries,
   'euro-set': euroSet,
+  map,
 };
 
 const DEFAULT_ROUTE = 'coins';

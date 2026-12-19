@@ -220,3 +220,20 @@ tr.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: -
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+/* World map: countries with owned coins are coloured and clickable. */
+/* The map fills the page width. Its height is capped so it fits the screen; the map stays centred in its box. */
+.map-wrap { width: 100%; }
+.map-wrap svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+.map-wrap button { margin-bottom: 0.5rem; }
+/* non-scaling-stroke keeps borders thin when zoomed in. */
+path.country { fill: #e4e4e4; stroke: #fff; stroke-width: 0.5px; vector-effect: non-scaling-stroke; }
+path.country.owned { fill: #3aa35a; cursor: pointer; }
+path.country.owned:hover { fill: #2c8548; }
+path.country.owned:focus-visible { fill: #2c8548; outline: 2px solid var(--accent); }
